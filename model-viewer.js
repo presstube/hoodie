@@ -70,8 +70,8 @@ const createBrickShaderMaterial = (texture) => {
       varying vec2 vUv;
       
       void main() {
-        // Flip Y for CanvasTexture compatibility
-        vec2 uv = vec2(vUv.x, 1.0 - vUv.y);
+        // Flip horizontally only
+        vec2 uv = vec2(1.0 - vUv.x, vUv.y);
         
         // Apply 4x4 tiling
         uv *= 4.0;
