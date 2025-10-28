@@ -52,7 +52,12 @@ const createLights = (scene) => {
 const applyTexture = (model, texture) => {
   texture.wrapS = THREE.RepeatWrapping;
   texture.wrapT = THREE.RepeatWrapping;
-  texture.repeat.set(2, 2);
+  
+  // Reduce tile size by half (4x4 instead of 2x2 = tighter texture)
+  texture.repeat.set(4, 4);
+  
+  // Offset by 50% horizontally for brick pattern tiling
+  texture.offset.x = 0.5;
   
   model.traverse((child) => {
     if (child.isMesh) {
