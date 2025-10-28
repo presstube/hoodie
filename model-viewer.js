@@ -40,11 +40,6 @@ const createLights = (scene) => {
 
 // Apply texture to model
 const applyTexture = (model, texture) => {
-  texture.wrapS = THREE.RepeatWrapping;
-  texture.wrapT = THREE.RepeatWrapping;
-  texture.repeat.set(4, 4);
-  texture.offset.x = 0.5;
-  
   model.traverse((child) => {
     if (child.isMesh) {
       child.material.map = texture;
@@ -53,12 +48,14 @@ const applyTexture = (model, texture) => {
   });
 };
 
-// Load texture
-const loadTexture = (texturePath) => {
-  return new Promise((resolve, reject) => {
-    const loader = new THREE.TextureLoader();
-    loader.load(texturePath, resolve, undefined, reject);
-  });
+// Create canvas texture
+const createCanvasTexture = (canvas) => {
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(4, 4);
+  texture.offset.x = 0.5;
+  return texture;
 };
 
 // Center and scale model
@@ -161,7 +158,7 @@ const init = async (config) => {
   const {
     canvasId,
     modelPath,
-    texturePath,
+    sourceCanvas,
     backgroundColor,
     cameraDistance,
     screenWidthPercent,
@@ -172,7 +169,7 @@ const init = async (config) => {
   const canvas = document.getElementById(canvasId);
   if (!canvas) {
     console.error(`Canvas ${canvasId} not found`);
-    return;
+    return null;
   }
 
   const scene = createScene(backgroundColor);
@@ -183,16 +180,27 @@ const init = async (config) => {
   handleResize(camera, renderer, canvas);
   
   try {
-    const [model, texture] = await Promise.all([
-      loadModel(scene, camera, canvas, modelPath, screenWidthPercent),
-      loadTexture(texturePath)
-    ]);
+    const model = await loadModel(scene, camera, canvas, modelPath, screenWidthPercent);
+    
+    let texture;
+    if (sourceCanvas) {
+      texture = createCanvasTexture(sourceCanvas);
+    }
     
     applyTexture(model, texture);
     const shouldAutoRotate = createDragControls(canvas, model, dragSensitivity);
     animate(renderer, scene, camera, model, shouldAutoRotate, autoRotationSpeed);
+    
+    return {
+      updateTexture: () => {
+        if (texture) {
+          texture.needsUpdate = true;
+        }
+      },
+    };
   } catch (error) {
     console.error('Error loading resources:', error);
+    return null;
   }
 };
 
