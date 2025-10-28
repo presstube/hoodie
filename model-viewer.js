@@ -40,11 +40,53 @@ const createLights = (scene) => {
 
 // Apply texture to model
 const applyTexture = (model, texture) => {
+  const material = createBrickShaderMaterial(texture);
+  
   model.traverse((child) => {
     if (child.isMesh) {
-      child.material.map = texture;
-      child.material.needsUpdate = true;
+      child.material = material;
     }
+  });
+};
+
+// Create shader material with brick pattern UV mapping
+const createBrickShaderMaterial = (texture) => {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      map: { value: texture }
+    },
+    
+    vertexShader: `
+      varying vec2 vUv;
+      
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    
+    fragmentShader: `
+      uniform sampler2D map;
+      varying vec2 vUv;
+      
+      void main() {
+        // Flip Y for CanvasTexture compatibility
+        vec2 uv = vec2(vUv.x, 1.0 - vUv.y);
+        
+        // Apply 4x4 tiling
+        uv *= 4.0;
+        
+        // Brick pattern: offset every other row by 0.5
+        float row = floor(uv.y);
+        uv.x += mod(row, 2.0) * 0.5;
+        
+        // Wrap coordinates (handles overflow)
+        uv = fract(uv);
+        
+        // Sample texture
+        gl_FragColor = texture2D(map, uv);
+      }
+    `
   });
 };
 
@@ -53,8 +95,6 @@ const createCanvasTexture = (canvas) => {
   const texture = new THREE.CanvasTexture(canvas);
   texture.wrapS = THREE.RepeatWrapping;
   texture.wrapT = THREE.RepeatWrapping;
-  texture.repeat.set(4, 4);
-  texture.offset.x = 0.5;
   return texture;
 };
 
