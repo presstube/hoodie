@@ -1,6 +1,8 @@
 // Tile Scribbler Module
 // Handles drawing on the tile texture
 
+import * as BrickPattern from './brick-pattern.js';
+
 // Load image into canvas
 const loadImageToCanvas = (canvas, imagePath) => {
   return new Promise((resolve, reject) => {
@@ -55,33 +57,6 @@ const createDrawingHandlers = (canvas, ctx, onDrawComplete, compositeCanvas, com
   canvas.addEventListener('mousemove', updateCursor);
   canvas.addEventListener('mouseleave', hideCursor);
 
-  // Normalize coordinates to wrap within canvas bounds with brick pattern
-  const normalizeCoords = (x, y, width, height) => {
-    const halfWidth = width / 2;
-    
-    // Wrap X coordinate
-    let normalizedX = x % width;
-    if (normalizedX < 0) normalizedX += width;
-    
-    // Wrap Y coordinate with brick offset
-    let normalizedY = y;
-    let shiftX = 0;
-    
-    while (normalizedY < 0) {
-      normalizedY += height;
-      shiftX -= halfWidth;
-    }
-    while (normalizedY > height) {
-      normalizedY -= height;
-      shiftX += halfWidth;
-    }
-    
-    normalizedX = (normalizedX + shiftX) % width;
-    if (normalizedX < 0) normalizedX += width;
-    
-    return { x: normalizedX, y: normalizedY };
-  };
-
   const getCanvasCoords = (e) => {
     const rect = canvas.getBoundingClientRect();
     
@@ -94,36 +69,7 @@ const createDrawingHandlers = (canvas, ctx, onDrawComplete, compositeCanvas, com
     const y = ((clientY - rect.top) / rect.height) * canvas.height;
     
     // Normalize with brick pattern wrapping
-    return normalizeCoords(x, y, canvas.width, canvas.height);
-  };
-
-  // Get all wrapped drawing positions for brick pattern
-  const getWrappedOffsets = (width, height) => {
-    const halfWidth = width / 2;
-    return [
-      { x: 0, y: 0 },                        // Original
-      { x: width, y: 0 },                    // Right
-      { x: -width, y: 0 },                   // Left
-      { x: halfWidth, y: height },           // Bottom (brick shifted right)
-      { x: halfWidth, y: -height },          // Top (brick shifted right)
-      { x: -halfWidth, y: height },          // Bottom (brick shifted left)
-      { x: -halfWidth, y: -height },         // Top (brick shifted left)
-      { x: width + halfWidth, y: height },   // Bottom-right corner
-      { x: -width - halfWidth, y: -height }, // Top-left corner
-    ];
-  };
-
-  // Check if point is within canvas bounds (with margin for line width)
-  const isOnCanvas = (x, y, width, height, margin = 10) => {
-    return x >= -margin && x <= width + margin && 
-           y >= -margin && y <= height + margin;
-  };
-
-  // Detect if coordinates wrapped (jumped too far)
-  const hasWrapped = (x1, y1, x2, y2, width, height) => {
-    const dx = Math.abs(x2 - x1);
-    const dy = Math.abs(y2 - y1);
-    return dx > width / 2 || dy > height / 2;
+    return BrickPattern.normalizeCoords(x, y, canvas.width, canvas.height);
   };
 
   // Draw cursor indicator on composite canvas
@@ -143,11 +89,11 @@ const createDrawingHandlers = (canvas, ctx, onDrawComplete, compositeCanvas, com
     compositeCtx.drawImage(canvas, 0, 0);
     
     // Draw cursor indicators at all brick-wrapped positions
-    const offsets = getWrappedOffsets(canvas.width, canvas.height);
+    const offsets = BrickPattern.getWrappedOffsets(canvas.width, canvas.height);
     offsets.forEach(offset => {
       const x = mouseX + offset.x;
       const y = mouseY + offset.y;
-      if (isOnCanvas(x, y, canvas.width, canvas.height, 20)) {
+      if (BrickPattern.isOnCanvas(x, y, canvas.width, canvas.height, 20)) {
         drawCursorIndicator(compositeCtx, x, y, currentColor);
       }
     });
@@ -192,13 +138,13 @@ const createDrawingHandlers = (canvas, ctx, onDrawComplete, compositeCanvas, com
     const coords = getCanvasCoords(e);
     
     // Check if coordinates wrapped - if so, just update position without drawing
-    if (hasWrapped(lastX, lastY, coords.x, coords.y, canvas.width, canvas.height)) {
+    if (BrickPattern.hasWrapped(lastX, lastY, coords.x, coords.y, canvas.width, canvas.height)) {
       lastX = coords.x;
       lastY = coords.y;
       return;
     }
     
-    const offsets = getWrappedOffsets(canvas.width, canvas.height);
+    const offsets = BrickPattern.getWrappedOffsets(canvas.width, canvas.height);
     
     ctx.strokeStyle = currentColor; // Use current color
     ctx.lineWidth = 10;
@@ -213,8 +159,8 @@ const createDrawingHandlers = (canvas, ctx, onDrawComplete, compositeCanvas, com
       const endY = coords.y + offset.y;
       
       // Only draw if at least one endpoint is on canvas
-      if (isOnCanvas(startX, startY, canvas.width, canvas.height) ||
-          isOnCanvas(endX, endY, canvas.width, canvas.height)) {
+      if (BrickPattern.isOnCanvas(startX, startY, canvas.width, canvas.height) ||
+          BrickPattern.isOnCanvas(endX, endY, canvas.width, canvas.height)) {
         ctx.beginPath();
         ctx.moveTo(startX, startY);
         ctx.lineTo(endX, endY);
