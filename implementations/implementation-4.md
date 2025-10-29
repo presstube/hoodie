@@ -70,16 +70,67 @@ Successfully extracted the first module! These are pure functions with zero depe
 - `model-viewer.js`: Now 254 LOC (was 297, reduced by 43)
 
 **Testing Checklist:**
-- [ ] Model loads correctly
-- [ ] Texture applies to model
-- [ ] Brick pattern tiling works (4x4 with row offset)
-- [ ] Drawing updates appear on model
-- [ ] No visual regressions
+- ✅ Model loads correctly
+- ✅ Texture applies to model
+- ✅ Brick pattern tiling works (4x4 with row offset)
+- ✅ Drawing updates appear on model
+- ✅ No visual regressions
 
 **Notes:**
 Clean extraction of shader code. The GLSL strings are now isolated in their own module, making them easier to modify and test independently. The shader material creator is the only public API.
 
+**Status:** ✅ TESTED AND WORKING
+
+---
+
+### Step 1.3: Extract `canvas-file-io.js` ✅ COMPLETE
+
+**Objective:** Extract save/load functionality into focused utility module.
+
+**Functions Extracted:**
+- `saveCanvasAsPNG(canvas, filename)` - Download canvas as PNG
+- `loadImageToCanvas(canvas, imagePath)` - Load image URL into canvas
+- `loadImageFile(canvas, onComplete)` - Load image file from user
+
+**Changes Made:**
+- ✅ Created new file: `canvas-file-io.js` (56 lines)
+- ✅ Extracted 3 file I/O functions from `tile-scribbler.js`
+- ✅ Added ES6 module exports
+- ✅ Updated `tile-scribbler.js` to import `CanvasFileIO`
+- ✅ Simplified save/load functions to single-line calls
+- ✅ Removed ~50 lines of code
+- ✅ No linter errors
+
+**File Sizes:**
+- `canvas-file-io.js`: 56 LOC ✅ (under 80)
+- `tile-scribbler.js`: Now 283 LOC (was 317, reduced by 34)
+
+**Testing Checklist:**
+- [ ] Initial image loads correctly
+- [ ] Save button downloads PNG
+- [ ] Load button opens file picker
+- [ ] Loaded image displays and scales correctly
+- [ ] Model texture updates after load
+
+**Notes:**
+Clean extraction of all file I/O logic. These functions are now reusable across any canvas-based application. The tile-scribbler module is getting much smaller and more focused on drawing logic.
+
 **Ready for user testing** ⏸️
+
+---
+
+## Phase 1 Summary
+
+**Completed:**
+- ✅ `brick-pattern.js` (60 LOC) - Pure math utilities
+- ✅ `brick-shader.js` (51 LOC) - GLSL shader code
+- ✅ `canvas-file-io.js` (56 LOC) - File I/O utilities
+
+**Progress:**
+- `tile-scribbler.js`: 377 → 283 LOC (94 lines removed)
+- `model-viewer.js`: 297 → 254 LOC (43 lines removed)
+
+**Total:** 3 new focused modules created, 137 lines extracted
 
 ---
 

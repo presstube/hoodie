@@ -2,22 +2,7 @@
 // Handles drawing on the tile texture
 
 import * as BrickPattern from './brick-pattern.js';
-
-// Load image into canvas
-const loadImageToCanvas = (canvas, imagePath) => {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => {
-      canvas.width = img.width;
-      canvas.height = img.height;
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(img, 0, 0);
-      resolve(ctx);
-    };
-    img.onerror = reject;
-    img.src = imagePath;
-  });
-};
+import * as CanvasFileIO from './canvas-file-io.js';
 
 // Create drawing handlers
 const createDrawingHandlers = (canvas, ctx, onDrawComplete, compositeCanvas, compositeCtx, updateTextureCallback) => {
@@ -239,7 +224,7 @@ const init = async (config) => {
     return null;
   }
 
-  const ctx = await loadImageToCanvas(canvas, imagePath);
+  const ctx = await CanvasFileIO.loadImageToCanvas(canvas, imagePath);
   
   // Create composite canvas (hidden, for model texture)
   const compositeCanvas = document.createElement('canvas');
@@ -276,44 +261,20 @@ const init = async (config) => {
     },
     save: () => {
       // Convert canvas to blob and download
-      canvas.toBlob((blob) => {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `hoodie-texture-${Date.now()}.png`;
-        a.click();
-        URL.revokeObjectURL(url);
-      }, 'image/png');
+      CanvasFileIO.saveCanvasAsPNG(canvas, `hoodie-texture-${Date.now()}.png`);
     },
     load: () => {
       // Create hidden file input
-      const input = document.createElement('input');
-      input.type = 'file';
-      input.accept = 'image/png,image/jpeg,image/jpg';
-      input.onchange = (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
+      CanvasFileIO.loadImageFile(canvas, () => {
+        // Update composite
+        compositeCtx.clearRect(0, 0, compositeCanvas.width, compositeCanvas.height);
+        compositeCtx.drawImage(canvas, 0, 0);
         
-        const img = new Image();
-        img.onload = () => {
-          // Clear canvas and draw loaded image
-          ctx.clearRect(0, 0, canvas.width, canvas.height);
-          
-          // Draw scaled to fit canvas dimensions
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          
-          // Update composite
-          compositeCtx.clearRect(0, 0, compositeCanvas.width, compositeCanvas.height);
-          compositeCtx.drawImage(canvas, 0, 0);
-          
-          // Trigger texture update
-          if (updateTextureCallback) {
-            updateTextureCallback();
-          }
-        };
-        img.src = URL.createObjectURL(file);
-      };
-      input.click();
+        // Trigger texture update
+        if (updateTextureCallback) {
+          updateTextureCallback();
+        }
+      });
     },
   };
 };
