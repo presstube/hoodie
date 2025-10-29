@@ -35,14 +35,49 @@ Refactor codebase to align with prime-directive by decomposing large modules int
 - `tile-scribbler.js`: Now 317 LOC (was 377, reduced by 60)
 
 **Testing Checklist:**
-- [ ] Drawing still works
-- [ ] Wrapping at edges works correctly
-- [ ] Brick pattern offset maintained
-- [ ] Cursor indicator shows at wrapped positions
-- [ ] No visual regressions
+- ✅ Drawing still works
+- ✅ Wrapping at edges works correctly
+- ✅ Brick pattern offset maintained
+- ✅ Cursor indicator shows at wrapped positions
+- ✅ No visual regressions
 
 **Notes:**
 Successfully extracted the first module! These are pure functions with zero dependencies, making this the easiest extraction. The brick-pattern logic is now isolated and independently testable.
+
+**Status:** ✅ TESTED AND WORKING
+
+---
+
+### Step 1.2: Extract `brick-shader.js` ✅ COMPLETE
+
+**Objective:** Extract GLSL shader code from model-viewer into focused module.
+
+**Functions Extracted:**
+- `VERTEX_SHADER` constant
+- `FRAGMENT_SHADER` constant  
+- `createBrickShaderMaterial(texture)` function
+
+**Changes Made:**
+- ✅ Created new file: `brick-shader.js` (51 lines)
+- ✅ Extracted shader strings and material creator
+- ✅ Added ES6 module exports
+- ✅ Updated `model-viewer.js` to import `createBrickShaderMaterial`
+- ✅ Removed ~40 lines of shader code
+- ✅ No linter errors
+
+**File Sizes:**
+- `brick-shader.js`: 51 LOC ✅ (under 80)
+- `model-viewer.js`: Now 254 LOC (was 297, reduced by 43)
+
+**Testing Checklist:**
+- [ ] Model loads correctly
+- [ ] Texture applies to model
+- [ ] Brick pattern tiling works (4x4 with row offset)
+- [ ] Drawing updates appear on model
+- [ ] No visual regressions
+
+**Notes:**
+Clean extraction of shader code. The GLSL strings are now isolated in their own module, making them easier to modify and test independently. The shader material creator is the only public API.
 
 **Ready for user testing** ⏸️
 
