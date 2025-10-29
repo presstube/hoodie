@@ -70,8 +70,8 @@ const createBrickShaderMaterial = (texture) => {
       varying vec2 vUv;
       
       void main() {
-        // Flip horizontally only
-        vec2 uv = vec2(1.0 - vUv.x, vUv.y);
+        // No flip - use UVs as-is
+        vec2 uv = vUv;
         
         // Apply 4x4 tiling
         uv *= 4.0;
@@ -99,7 +99,7 @@ const createCanvasTexture = (canvas) => {
 };
 
 // Center and scale model
-const centerModel = (model, camera, canvas, screenWidthPercent) => {
+const centerModel = (model, camera, canvas, screenWidthPercent, modelScale = 1.0) => {
   const box = new THREE.Box3().setFromObject(model);
   const size = box.getSize(new THREE.Vector3());
   
@@ -109,23 +109,26 @@ const centerModel = (model, camera, canvas, screenWidthPercent) => {
   const visibleWidth = visibleHeight * camera.aspect;
   
   const targetWidth = visibleWidth * screenWidthPercent;
-  const scale = targetWidth / size.x;
+  const scale = (targetWidth / size.x) * modelScale;
   model.scale.setScalar(scale);
   
   const scaledBox = new THREE.Box3().setFromObject(model);
   const scaledCenter = scaledBox.getCenter(new THREE.Vector3());
   model.position.sub(scaledCenter);
+  
+  // Set initial rotation to face forward
+  model.rotation.y = -Math.PI/2;
 };
 
 // Load model
-const loadModel = (scene, camera, canvas, modelPath, screenWidthPercent) => {
+const loadModel = (scene, camera, canvas, modelPath, screenWidthPercent, modelScale) => {
   return new Promise((resolve, reject) => {
     const loader = new GLTFLoader();
     loader.load(
       modelPath,
       (gltf) => {
         const model = gltf.scene;
-        centerModel(model, camera, canvas, screenWidthPercent);
+        centerModel(model, camera, canvas, screenWidthPercent, modelScale);
         scene.add(model);
         resolve(model);
       },
@@ -135,25 +138,58 @@ const loadModel = (scene, camera, canvas, modelPath, screenWidthPercent) => {
   });
 };
 
-// Drag controls with auto-rotation
+// Drag controls: horizontal = rotate, vertical = scale
 const createDragControls = (canvas, model, dragSensitivity) => {
   let isDragging = false;
-  let previousMouseX = 0;
+  let previousX = 0;
+  let previousY = 0;
   let isAutoRotating = true;
+  
+  const MIN_SCALE = 0.3;
+  const MAX_SCALE = 8.0;
+  const SCALE_SENSITIVITY = 0.01;
 
-  canvas.addEventListener('mousedown', (e) => {
+  const recenterModel = () => {
+    const box = new THREE.Box3().setFromObject(model);
+    const center = box.getCenter(new THREE.Vector3());
+    model.position.sub(center);
+  };
+
+  const startDragging = (e) => {
+    e.preventDefault();
     isDragging = true;
     isAutoRotating = false;
-    previousMouseX = e.clientX;
+    
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    
+    previousX = clientX;
+    previousY = clientY;
     canvas.style.cursor = 'grabbing';
-  });
+  };
 
-  canvas.addEventListener('mousemove', (e) => {
+  const drag = (e) => {
     if (!isDragging) return;
-    const deltaX = e.clientX - previousMouseX;
+    e.preventDefault();
+    
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    
+    // Horizontal drag = rotation
+    const deltaX = clientX - previousX;
     model.rotation.y += deltaX * dragSensitivity;
-    previousMouseX = e.clientX;
-  });
+    
+    // Vertical drag = scale (down = smaller, up = bigger)
+    const deltaY = clientY - previousY;
+    const currentScale = model.scale.x;
+    const newScale = currentScale - (deltaY * SCALE_SENSITIVITY);
+    const clampedScale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, newScale));
+    model.scale.setScalar(clampedScale);
+    recenterModel();
+    
+    previousX = clientX;
+    previousY = clientY;
+  };
 
   const stopDragging = () => {
     if (isDragging) {
@@ -163,9 +199,17 @@ const createDragControls = (canvas, model, dragSensitivity) => {
     }
   };
 
-  canvas.addEventListener('mouseup', stopDragging);
-  canvas.addEventListener('mouseleave', stopDragging);
+  // Event listeners
+  canvas.addEventListener('mousedown', startDragging);
+  canvas.addEventListener('touchstart', startDragging, { passive: false });
+  
+  document.addEventListener('mousemove', drag);
+  document.addEventListener('mouseup', stopDragging);
+  document.addEventListener('touchmove', drag, { passive: false });
+  document.addEventListener('touchend', stopDragging);
+  
   canvas.style.cursor = 'grab';
+  canvas.style.touchAction = 'none';
 
   return () => isAutoRotating;
 };
@@ -187,9 +231,14 @@ const animate = (renderer, scene, camera, model, shouldAutoRotate, autoRotationS
 // Handle window resize
 const handleResize = (camera, renderer, canvas) => {
   window.addEventListener('resize', () => {
-    camera.aspect = canvas.clientWidth / canvas.clientHeight;
+    // Get the parent container's size, not the canvas
+    const container = canvas.parentElement;
+    const width = container.clientWidth;
+    const height = container.clientHeight;
+    
+    camera.aspect = width / height;
     camera.updateProjectionMatrix();
-    renderer.setSize(canvas.clientWidth, canvas.clientHeight);
+    renderer.setSize(width, height);
   });
 };
 
@@ -202,6 +251,7 @@ const init = async (config) => {
     backgroundColor,
     cameraDistance,
     screenWidthPercent,
+    modelScale = 0.7,
     dragSensitivity,
     autoRotationSpeed,
   } = config;
@@ -220,7 +270,7 @@ const init = async (config) => {
   handleResize(camera, renderer, canvas);
   
   try {
-    const model = await loadModel(scene, camera, canvas, modelPath, screenWidthPercent);
+    const model = await loadModel(scene, camera, canvas, modelPath, screenWidthPercent, modelScale);
     
     let texture;
     if (sourceCanvas) {

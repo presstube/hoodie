@@ -1,0 +1,18 @@
+{
+  "name": "hoodie-texture-editor",
+  "version": "1.0.0",
+  "description": "Interactive 3D hoodie texture editor with real-time drawing",
+  "scripts": {
+    "start": "python3 -m http.server 8000 --bind 0.0.0.0",
+    "ip": "ipconfig getifaddr en0 || ipconfig getifaddr en1 || echo 'Could not detect IP'"
+  },
+  "keywords": [
+    "threejs",
+    "canvas",
+    "texture",
+    "3d"
+  ],
+  "author": "",
+  "license": "MIT"
+}
+

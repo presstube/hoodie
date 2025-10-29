@@ -22,6 +22,38 @@ const createDrawingHandlers = (canvas, ctx, onDrawComplete) => {
   let isDrawing = false;
   let lastX = 0;
   let lastY = 0;
+  let currentColor = '#ffffff'; // Default to white
+  
+  // Create custom cursor element
+  const cursor = document.createElement('div');
+  cursor.id = 'custom-cursor';
+  cursor.style.cssText = `
+    position: fixed;
+    width: 10px;
+    height: 10px;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9999;
+    display: none;
+    transform: translate(-50%, -50%);
+  `;
+  document.body.appendChild(cursor);
+  
+  // Show/hide and position cursor
+  const updateCursor = (e) => {
+    cursor.style.display = 'block';
+    cursor.style.left = e.clientX + 'px';
+    cursor.style.top = e.clientY + 'px';
+  };
+  
+  const hideCursor = () => {
+    cursor.style.display = 'none';
+  };
+  
+  canvas.addEventListener('mouseenter', updateCursor);
+  canvas.addEventListener('mousemove', updateCursor);
+  canvas.addEventListener('mouseleave', hideCursor);
 
   // Normalize coordinates to wrap within canvas bounds with brick pattern
   const normalizeCoords = (x, y, width, height) => {
@@ -52,14 +84,16 @@ const createDrawingHandlers = (canvas, ctx, onDrawComplete) => {
 
   const getCanvasCoords = (e) => {
     const rect = canvas.getBoundingClientRect();
-    const scaleX = canvas.width / rect.width;
-    const scaleY = canvas.height / rect.height;
     
-    // Calculate coordinates (may be outside bounds)
-    const x = (e.clientX - rect.left) * scaleX;
-    const y = (e.clientY - rect.top) * scaleY;
+    // Get client coordinates
+    const clientX = e.touches?.[0]?.clientX ?? e.changedTouches?.[0]?.clientX ?? e.clientX;
+    const clientY = e.touches?.[0]?.clientY ?? e.changedTouches?.[0]?.clientY ?? e.clientY;
     
-    // Normalize to wrap around canvas
+    // Convert display position to canvas coordinates
+    const x = ((clientX - rect.left) / rect.width) * canvas.width;
+    const y = ((clientY - rect.top) / rect.height) * canvas.height;
+    
+    // Normalize with brick pattern wrapping
     return normalizeCoords(x, y, canvas.width, canvas.height);
   };
 
@@ -93,18 +127,26 @@ const createDrawingHandlers = (canvas, ctx, onDrawComplete) => {
   };
 
   const startDrawing = (e) => {
+    e.preventDefault(); // Prevent scrolling on touch
     isDrawing = true;
     const coords = getCanvasCoords(e);
     lastX = coords.x;
     lastY = coords.y;
     
-    // Add document listeners for global mouse tracking
+    // Hide custom cursor while drawing
+    hideCursor();
+    
+    // Add document listeners for global tracking (mouse and touch)
     document.addEventListener('mousemove', draw);
     document.addEventListener('mouseup', stopDrawing);
+    document.addEventListener('touchmove', draw);
+    document.addEventListener('touchend', stopDrawing);
+    document.addEventListener('touchcancel', stopDrawing);
   };
 
   const draw = (e) => {
     if (!isDrawing) return;
+    e.preventDefault(); // Prevent scrolling while drawing
     
     const coords = getCanvasCoords(e);
     
@@ -117,7 +159,7 @@ const createDrawingHandlers = (canvas, ctx, onDrawComplete) => {
     
     const offsets = getWrappedOffsets(canvas.width, canvas.height);
     
-    ctx.strokeStyle = '#ffffff';
+    ctx.strokeStyle = currentColor; // Use current color
     ctx.lineWidth = 10;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
@@ -146,17 +188,39 @@ const createDrawingHandlers = (canvas, ctx, onDrawComplete) => {
     onDrawComplete();
   };
 
-  const stopDrawing = () => {
+  const stopDrawing = (e) => {
     if (isDrawing) {
       isDrawing = false;
-      // Remove document listeners
+      // Remove document listeners (both mouse and touch)
       document.removeEventListener('mousemove', draw);
       document.removeEventListener('mouseup', stopDrawing);
+      document.removeEventListener('touchmove', draw);
+      document.removeEventListener('touchend', stopDrawing);
+      document.removeEventListener('touchcancel', stopDrawing);
+      
+      // Show custom cursor again if mouse is over canvas
+      if (e && e.type.startsWith('mouse')) {
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX;
+        const y = e.clientY;
+        if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) {
+          updateCursor(e);
+        }
+      }
     }
   };
 
+  // Add both mouse and touch listeners to canvas
   canvas.addEventListener('mousedown', startDrawing);
+  canvas.addEventListener('touchstart', startDrawing);
   canvas.style.cursor = 'crosshair';
+  canvas.style.touchAction = 'none'; // Prevent default touch behaviors
+  
+  return {
+    setColor: (color) => {
+      currentColor = color;
+    },
+  };
 };
 
 // Initialize tile scribbler
@@ -170,11 +234,23 @@ const init = async (config) => {
   }
 
   const ctx = await loadImageToCanvas(canvas, imagePath);
+  let drawingHandlers = null;
   
   return {
     canvas,
     setupDrawing: (onDrawComplete) => {
-      createDrawingHandlers(canvas, ctx, onDrawComplete);
+      drawingHandlers = createDrawingHandlers(canvas, ctx, onDrawComplete);
+    },
+    setColor: (color) => {
+      if (drawingHandlers) {
+        drawingHandlers.setColor(color);
+      }
+    },
+    clear: (onClearComplete) => {
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      if (onClearComplete) onClearComplete();
     },
   };
 };
