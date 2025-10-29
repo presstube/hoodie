@@ -106,16 +106,16 @@ Clean extraction of shader code. The GLSL strings are now isolated in their own 
 - `tile-scribbler.js`: Now 283 LOC (was 317, reduced by 34)
 
 **Testing Checklist:**
-- [ ] Initial image loads correctly
-- [ ] Save button downloads PNG
-- [ ] Load button opens file picker
-- [ ] Loaded image displays and scales correctly
-- [ ] Model texture updates after load
+- ✅ Initial image loads correctly
+- ✅ Save button downloads PNG
+- ✅ Load button opens file picker
+- ✅ Loaded image displays and scales correctly
+- ✅ Model texture updates after load
 
 **Notes:**
 Clean extraction of all file I/O logic. These functions are now reusable across any canvas-based application. The tile-scribbler module is getting much smaller and more focused on drawing logic.
 
-**Ready for user testing** ⏸️
+**Status:** ✅ TESTED AND WORKING
 
 ---
 
@@ -131,6 +131,47 @@ Clean extraction of all file I/O logic. These functions are now reusable across 
 - `model-viewer.js`: 297 → 254 LOC (43 lines removed)
 
 **Total:** 3 new focused modules created, 137 lines extracted
+
+**Status:** ✅ PHASE 1 COMPLETE
+
+---
+
+## Phase 2: Stateful Components
+
+### Step 2.1: Extract `cursor-manager.js` ✅ COMPLETE
+
+**Objective:** Extract DOM cursor element management into focused module.
+
+**Functions Extracted:**
+- `createCustomCursor(size, color)` - Create cursor DOM element
+- `init(canvas, config)` - Initialize cursor with canvas, return controller API
+- Controller API: `show(e)`, `hide()`, `setColor(color)`
+
+**Changes Made:**
+- ✅ Created new file: `cursor-manager.js` (52 lines)
+- ✅ Extracted cursor creation and management logic
+- ✅ Added ES6 module exports
+- ✅ Updated `tile-scribbler.js` to import `CursorManager`
+- ✅ Simplified cursor usage to `cursorManager.show/hide/setColor`
+- ✅ Removed ~30 lines of cursor code
+- ✅ No linter errors
+
+**File Sizes:**
+- `cursor-manager.js`: 52 LOC ✅ (under 80)
+- `tile-scribbler.js`: Now 253 LOC (was 283, reduced by 30)
+
+**Testing Checklist:**
+- [ ] DOM cursor appears on canvas hover
+- [ ] Cursor follows mouse movement
+- [ ] Cursor hides on mouseleave
+- [ ] Cursor hides while drawing
+- [ ] Cursor reappears after drawing
+- [ ] Cursor color changes with swatch selection
+
+**Notes:**
+Clean extraction of DOM cursor management. The cursor manager now encapsulates all DOM manipulation and event wiring, with a simple API. Side effects (DOM appendChild) are isolated to the init function.
+
+**Ready for user testing** ⏸️
 
 ---
 

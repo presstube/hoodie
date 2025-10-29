@@ -3,6 +3,7 @@
 
 import * as BrickPattern from './brick-pattern.js';
 import * as CanvasFileIO from './canvas-file-io.js';
+import * as CursorManager from './cursor-manager.js';
 
 // Create drawing handlers
 const createDrawingHandlers = (canvas, ctx, onDrawComplete, compositeCanvas, compositeCtx, updateTextureCallback) => {
@@ -11,36 +12,8 @@ const createDrawingHandlers = (canvas, ctx, onDrawComplete, compositeCanvas, com
   let lastY = 0;
   let currentColor = '#ffffff'; // Default to white
   
-  // Create custom cursor element
-  const cursor = document.createElement('div');
-  cursor.id = 'custom-cursor';
-  cursor.style.cssText = `
-    position: fixed;
-    width: 5px;
-    height: 5px;
-    background: #fff;
-    border-radius: 50%;
-    pointer-events: none;
-    z-index: 9999;
-    display: none;
-    transform: translate(-50%, -50%);
-  `;
-  document.body.appendChild(cursor);
-  
-  // Show/hide and position cursor
-  const updateCursor = (e) => {
-    cursor.style.display = 'block';
-    cursor.style.left = e.clientX + 'px';
-    cursor.style.top = e.clientY + 'px';
-  };
-  
-  const hideCursor = () => {
-    cursor.style.display = 'none';
-  };
-  
-  canvas.addEventListener('mouseenter', updateCursor);
-  canvas.addEventListener('mousemove', updateCursor);
-  canvas.addEventListener('mouseleave', hideCursor);
+  // Create custom cursor
+  const cursorManager = CursorManager.init(canvas, { size: 5, color: currentColor });
 
   const getCanvasCoords = (e) => {
     const rect = canvas.getBoundingClientRect();
@@ -106,7 +79,7 @@ const createDrawingHandlers = (canvas, ctx, onDrawComplete, compositeCanvas, com
     lastY = coords.y;
     
     // Hide custom cursor while drawing
-    hideCursor();
+    cursorManager.hide();
     
     // Add document listeners for global tracking (mouse and touch)
     document.addEventListener('mousemove', draw);
@@ -180,7 +153,7 @@ const createDrawingHandlers = (canvas, ctx, onDrawComplete, compositeCanvas, com
         const x = e.clientX;
         const y = e.clientY;
         if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) {
-          updateCursor(e);
+          cursorManager.show(e);
         }
       }
     }
@@ -208,8 +181,8 @@ const createDrawingHandlers = (canvas, ctx, onDrawComplete, compositeCanvas, com
   return {
     setColor: (color) => {
       currentColor = color;
-      // Update cursor color background in DOM
-      cursor.style.background = color;
+      // Update cursor color
+      cursorManager.setColor(color);
     },
   };
 };
