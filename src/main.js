@@ -5,11 +5,11 @@ import * as ModelViewer from './model-viewer.js';
 const CONFIG = {
   tileScribbler: {
     canvasId: 'tile-canvas',
-    imagePath: './tile-2-dark.png',
+    imagePath: './src/assets/tile-2-dark.png',
   },
   modelViewer: {
     canvasId: 'canvas',
-    modelPath: './hoodie_with_hood_up.glb',
+    modelPath: './src/assets/hoodie_with_hood_up.glb',
     backgroundColor: 0x222222,
     cameraDistance: 5,
     screenWidthPercent: 0.8,

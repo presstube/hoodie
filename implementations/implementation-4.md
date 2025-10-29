@@ -311,4 +311,79 @@ Clean extraction of model manipulation utilities. These functions work together 
 
 ---
 
+## Phase 3: Project Restructuring 🎯
+
+### Step 3.1: Organize into `/src` folder ✅ COMPLETE
+
+**Objective:** Move all source code and assets into a clean `/src` folder structure.
+
+**Structure Chosen:** Flat structure for simplicity
+
+**Changes Made:**
+- ✅ Created `/src` folder
+- ✅ Created `/src/assets` subfolder
+- ✅ Moved all 10 JavaScript modules to `/src/`
+  - `main.js`
+  - `tile-scribbler.js`
+  - `model-viewer.js`
+  - `brick-pattern.js`
+  - `canvas-file-io.js`
+  - `cursor-manager.js`
+  - `composite-canvas.js`
+  - `scene-setup.js`
+  - `model-utils.js`
+  - `brick-shader.js`
+- ✅ Moved assets to `/src/assets/`
+  - `hoodie_with_hood_up.glb`
+  - `tile-2-dark.png`
+  - `tile-2-light.png`
+- ✅ Updated `index.html` to load from `src/main.js`
+- ✅ Updated asset paths in `main.js` to `./src/assets/`
+- ✅ Deleted `hoodie.glb` (old model file)
+- ✅ No linter errors
+
+**Final Project Structure:**
+```
+/HOODIE
+  /src
+    /assets             # Static assets
+      hoodie_with_hood_up.glb
+      tile-2-dark.png
+      tile-2-light.png
+    main.js             # App orchestrator
+    tile-scribbler.js   # Drawing UI module
+    model-viewer.js     # 3D viewer module
+    brick-pattern.js    # Brick tiling utilities
+    canvas-file-io.js   # File save/load
+    cursor-manager.js   # DOM cursor display
+    composite-canvas.js # Canvas composition
+    scene-setup.js      # Three.js scene utilities
+    model-utils.js      # Model manipulation utilities
+    brick-shader.js     # GLSL shader code
+  
+  index.html            # Entry point
+  package.json          # NPM config
+  prime-directive.md    # Coding principles
+  
+  /analysis             # Technical analysis docs
+  /architecture         # System design docs
+  /implementations      # Implementation notes
+  /plans                # Feature plans
+  /vids                 # Demo videos
+```
+
+**Testing Checklist:**
+- [ ] App loads from new location
+- [ ] Model loads correctly
+- [ ] Texture image loads correctly
+- [ ] All drawing features work
+- [ ] All buttons work (clear, save, load, swatches)
+- [ ] No console errors
+
+**Notes:**
+Clean, simple structure. All source code is in `/src`, all assets in `/src/assets`. Documentation and config files remain at root for easy access. This makes it very clear what's source code vs. documentation vs. configuration.
+
+**Ready for user testing** ⏸️
+
+---
 
