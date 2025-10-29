@@ -253,17 +253,59 @@ Excellent extraction! The composite canvas logic is now self-contained with clea
 - `model-viewer.js`: Now 204 LOC (was 254, reduced by 50)
 
 **Testing Checklist:**
-- [ ] Scene renders correctly
-- [ ] Camera positioned properly
-- [ ] Lighting looks correct
-- [ ] Window resize works
-- [ ] No visual regressions
+- ✅ Scene renders correctly
+- ✅ Camera positioned properly
+- ✅ Lighting looks correct
+- ✅ Window resize works
+- ✅ No visual regressions
 
 **Notes:**
 Clean extraction of pure Three.js utilities. These functions have zero dependencies on each other and are highly reusable. Perfect separation of concerns.
 
 **Issue Encountered:** ERR_CONNECTION_RESET when loading scene-setup.js
 **Resolution:** Restarted HTTP server to ensure all new module files are accessible.
+
+**Status:** ✅ TESTED AND WORKING
+
+---
+
+### Step 2.4: Extract `model-utils.js` 🔄 IN PROGRESS
+
+**Objective:** Extract model loading, centering, and texture application utilities.
+
+**Functions to Extract:**
+- `centerModel(model, camera, canvas, screenWidthPercent, modelScale)` - Center and scale model
+- `loadModel(scene, camera, canvas, modelPath, screenWidthPercent, modelScale)` - Load GLTF model
+- `applyTexture(model, texture)` - Apply brick shader material to model
+- `createCanvasTexture(canvas)` - Create Three.js CanvasTexture
+
+**Dependencies:**
+- `brick-shader.js` for `createBrickShaderMaterial()`
+
+**Target:** ~70 LOC
+
+**Changes Made:**
+- ✅ Created new file: `model-utils.js` (68 lines)
+- ✅ Extracted 4 model manipulation functions
+- ✅ Added ES6 module exports
+- ✅ Updated `model-viewer.js` to import `ModelUtils`
+- ✅ Replaced function calls with `ModelUtils.*` references
+- ✅ Removed ~65 lines of model code from `model-viewer.js`
+- ✅ Removed unused imports (`GLTFLoader`, `createBrickShaderMaterial`)
+- ✅ No linter errors
+
+**File Sizes:**
+- `model-utils.js`: 68 LOC ✅ (under 80)
+- `model-viewer.js`: Now 148 LOC (was 204, reduced by 56)
+
+**Testing Checklist:**
+- [ ] Model loads correctly
+- [ ] Model is centered and scaled properly
+- [ ] Texture displays with brick pattern
+- [ ] No visual regressions
+
+**Notes:**
+Clean extraction of model manipulation utilities. These functions work together as a cohesive unit handling all model operations. The `model-viewer.js` file is now much more focused on interaction and animation logic.
 
 **Ready for user testing** ⏸️
 
