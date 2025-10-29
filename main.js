@@ -31,7 +31,7 @@ const init = async () => {
 
   const modelViewer = await ModelViewer.init({
     ...CONFIG.modelViewer,
-    sourceCanvas: tileScribbler.canvas,
+    sourceCanvas: tileScribbler.compositeCanvas, // Use composite canvas for texture
   });
 
   if (modelViewer) {

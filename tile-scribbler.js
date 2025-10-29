@@ -18,7 +18,7 @@ const loadImageToCanvas = (canvas, imagePath) => {
 };
 
 // Create drawing handlers
-const createDrawingHandlers = (canvas, ctx, onDrawComplete) => {
+const createDrawingHandlers = (canvas, ctx, onDrawComplete, compositeCanvas, compositeCtx, updateTextureCallback) => {
   let isDrawing = false;
   let lastX = 0;
   let lastY = 0;
@@ -29,9 +29,9 @@ const createDrawingHandlers = (canvas, ctx, onDrawComplete) => {
   cursor.id = 'custom-cursor';
   cursor.style.cssText = `
     position: fixed;
-    width: 10px;
-    height: 10px;
-    border: 2px solid #fff;
+    width: 5px;
+    height: 5px;
+    background: #fff;
     border-radius: 50%;
     pointer-events: none;
     z-index: 9999;
@@ -126,6 +126,47 @@ const createDrawingHandlers = (canvas, ctx, onDrawComplete) => {
     return dx > width / 2 || dy > height / 2;
   };
 
+  // Draw cursor indicator on composite canvas
+  const drawCursorIndicator = (ctx, x, y, color) => {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x, y, 10, 0, Math.PI * 2);  // 2x bigger (was 5)
+    ctx.fillStyle = color;
+    ctx.fill();  // Filled instead of stroked
+    ctx.restore();
+  };
+
+  // Update composite canvas with drawing + cursor indicator
+  const updateComposite = (mouseX, mouseY) => {
+    // Copy permanent drawing layer to composite
+    compositeCtx.clearRect(0, 0, compositeCanvas.width, compositeCanvas.height);
+    compositeCtx.drawImage(canvas, 0, 0);
+    
+    // Draw cursor indicators at all brick-wrapped positions
+    const offsets = getWrappedOffsets(canvas.width, canvas.height);
+    offsets.forEach(offset => {
+      const x = mouseX + offset.x;
+      const y = mouseY + offset.y;
+      if (isOnCanvas(x, y, canvas.width, canvas.height, 20)) {
+        drawCursorIndicator(compositeCtx, x, y, currentColor);
+      }
+    });
+    
+    // Signal model to update texture
+    if (updateTextureCallback) {
+      updateTextureCallback();
+    }
+  };
+
+  // Clear cursor from composite (just copy drawing layer)
+  const clearCursorFromComposite = () => {
+    compositeCtx.clearRect(0, 0, compositeCanvas.width, compositeCanvas.height);
+    compositeCtx.drawImage(canvas, 0, 0);
+    if (updateTextureCallback) {
+      updateTextureCallback();
+    }
+  };
+
   const startDrawing = (e) => {
     e.preventDefault(); // Prevent scrolling on touch
     isDrawing = true;
@@ -184,6 +225,10 @@ const createDrawingHandlers = (canvas, ctx, onDrawComplete) => {
     lastX = coords.x;
     lastY = coords.y;
     
+    // Update composite (copy drawing to composite, no cursor during drawing)
+    compositeCtx.clearRect(0, 0, compositeCanvas.width, compositeCanvas.height);
+    compositeCtx.drawImage(canvas, 0, 0);
+    
     // Call update callback for real-time updates
     onDrawComplete();
   };
@@ -216,9 +261,24 @@ const createDrawingHandlers = (canvas, ctx, onDrawComplete) => {
   canvas.style.cursor = 'crosshair';
   canvas.style.touchAction = 'none'; // Prevent default touch behaviors
   
+  // Add mousemove handler to update composite with cursor indicator (when not drawing)
+  canvas.addEventListener('mousemove', (e) => {
+    if (!isDrawing) {
+      const coords = getCanvasCoords(e);
+      updateComposite(coords.x, coords.y);
+    }
+  });
+  
+  // Add mouseleave handler to clear cursor from composite
+  canvas.addEventListener('mouseleave', () => {
+    clearCursorFromComposite();
+  });
+  
   return {
     setColor: (color) => {
       currentColor = color;
+      // Update cursor color background in DOM
+      cursor.style.background = color;
     },
   };
 };
@@ -234,12 +294,25 @@ const init = async (config) => {
   }
 
   const ctx = await loadImageToCanvas(canvas, imagePath);
+  
+  // Create composite canvas (hidden, for model texture)
+  const compositeCanvas = document.createElement('canvas');
+  compositeCanvas.width = canvas.width;
+  compositeCanvas.height = canvas.height;
+  const compositeCtx = compositeCanvas.getContext('2d');
+  
+  // Initialize composite with drawing canvas
+  compositeCtx.drawImage(canvas, 0, 0);
+  
   let drawingHandlers = null;
+  let updateTextureCallback = null;
   
   return {
     canvas,
+    compositeCanvas,
     setupDrawing: (onDrawComplete) => {
-      drawingHandlers = createDrawingHandlers(canvas, ctx, onDrawComplete);
+      updateTextureCallback = onDrawComplete;
+      drawingHandlers = createDrawingHandlers(canvas, ctx, onDrawComplete, compositeCanvas, compositeCtx, updateTextureCallback);
     },
     setColor: (color) => {
       if (drawingHandlers) {
@@ -250,6 +323,9 @@ const init = async (config) => {
       ctx.globalCompositeOperation = 'source-over';
       ctx.fillStyle = '#000000';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
+      // Update composite
+      compositeCtx.clearRect(0, 0, compositeCanvas.width, compositeCanvas.height);
+      compositeCtx.drawImage(canvas, 0, 0);
       if (onClearComplete) onClearComplete();
     },
   };
