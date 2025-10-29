@@ -45,6 +45,22 @@ const init = async () => {
       });
     }
     
+    // Setup save button
+    const saveBtn = document.getElementById('save-btn');
+    if (saveBtn) {
+      saveBtn.addEventListener('click', () => {
+        tileScribbler.save();
+      });
+    }
+    
+    // Setup load button
+    const loadBtn = document.getElementById('load-btn');
+    if (loadBtn) {
+      loadBtn.addEventListener('click', () => {
+        tileScribbler.load();
+      });
+    }
+    
     // Setup color swatches
     const swatchBtns = document.querySelectorAll('.swatch-btn');
     swatchBtns.forEach(btn => {

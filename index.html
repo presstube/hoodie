@@ -78,17 +78,23 @@
       box-shadow: none;
     }
     .swatch-btn:active,
-    #clear-btn:active {
+    #clear-btn:active,
+    #save-btn:active,
+    #load-btn:active {
       transform: scale(0.95);
     }
-    #clear-btn {
+    #clear-btn,
+    #save-btn,
+    #load-btn {
       background: #000;
       color: #fff;
       padding: 6px 12px;
       writing-mode: vertical-rl;
       text-orientation: mixed;
     }
-    #clear-btn:hover {
+    #clear-btn:hover,
+    #save-btn:hover,
+    #load-btn:hover {
       background: #fff;
       color: #000;
     }
@@ -135,6 +141,8 @@
       <button class="swatch-btn" data-color="#000000" style="background: #000;"></button>
       <button class="swatch-btn" data-color="#ffffff" style="background: #fff;"></button>
       <button id="clear-btn">Clear</button>
+      <button id="save-btn">Save</button>
+      <button id="load-btn">Load</button>
     </div>
   </div>
   <script type="importmap">
