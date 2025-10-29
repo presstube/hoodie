@@ -1,43 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createBrickShaderMaterial } from './brick-shader.js';
-
-// Create scene
-const createScene = (backgroundColor) => {
-  const scene = new THREE.Scene();
-  scene.background = new THREE.Color(backgroundColor);
-  return scene;
-};
-
-// Create camera
-const createCamera = (canvas, distance) => {
-  const camera = new THREE.PerspectiveCamera(
-    45,
-    canvas.clientWidth / canvas.clientHeight,
-    0.1,
-    1000
-  );
-  camera.position.z = distance;
-  return camera;
-};
-
-// Create renderer
-const createRenderer = (canvas) => {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-  renderer.setSize(canvas.clientWidth, canvas.clientHeight);
-  renderer.setPixelRatio(window.devicePixelRatio);
-  return renderer;
-};
-
-// Create lights
-const createLights = (scene) => {
-  const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
-  const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
-  directionalLight.position.set(5, 5, 5);
-  
-  scene.add(ambientLight);
-  scene.add(directionalLight);
-};
+import * as SceneSetup from './scene-setup.js';
 
 // Apply texture to model
 const applyTexture = (model, texture) => {
@@ -188,20 +152,6 @@ const animate = (renderer, scene, camera, model, shouldAutoRotate, autoRotationS
   loop();
 };
 
-// Handle window resize
-const handleResize = (camera, renderer, canvas) => {
-  window.addEventListener('resize', () => {
-    // Get the parent container's size, not the canvas
-    const container = canvas.parentElement;
-    const width = container.clientWidth;
-    const height = container.clientHeight;
-    
-    camera.aspect = width / height;
-    camera.updateProjectionMatrix();
-    renderer.setSize(width, height);
-  });
-};
-
 // Initialize model viewer
 const init = async (config) => {
   const {
@@ -222,12 +172,12 @@ const init = async (config) => {
     return null;
   }
 
-  const scene = createScene(backgroundColor);
-  const camera = createCamera(canvas, cameraDistance);
-  const renderer = createRenderer(canvas);
+  const scene = SceneSetup.createScene(backgroundColor);
+  const camera = SceneSetup.createCamera(canvas, cameraDistance);
+  const renderer = SceneSetup.createRenderer(canvas);
   
-  createLights(scene);
-  handleResize(camera, renderer, canvas);
+  SceneSetup.createLights(scene);
+  SceneSetup.handleResize(camera, renderer, canvas);
   
   try {
     const model = await loadModel(scene, camera, canvas, modelPath, screenWidthPercent, modelScale);

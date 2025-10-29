@@ -199,28 +199,73 @@ Clean extraction of DOM cursor management. The cursor manager now encapsulates a
 - `tile-scribbler.js`: Now 221 LOC (was 253, reduced by 32)
 
 **Testing Checklist:**
-- [ ] Cursor indicator appears on model texture
-- [ ] Cursor shows at all brick-wrapped positions
-- [ ] Cursor updates in real-time as mouse moves
-- [ ] Cursor clears when mouse leaves canvas
-- [ ] No cursor shows while drawing
-- [ ] Drawing updates model texture correctly
+- ✅ Cursor indicator appears on model texture
+- ✅ Cursor shows at all brick-wrapped positions
+- ✅ Cursor updates in real-time as mouse moves
+- ✅ Cursor clears when mouse leaves canvas
+- ✅ No cursor shows while drawing
+- ✅ Drawing updates model texture correctly
 
 **Notes:**
 Excellent extraction! The composite canvas logic is now self-contained with clear separation of concerns. It depends on `brick-pattern` for wrapping logic but has no other dependencies. The API is clean and simple.
 
-**Ready for user testing** ⏸️
+**Status:** ✅ TESTED AND WORKING
 
 ---
 
-## Phase 2 Progress
+## Phase 2 Summary (Tile Scribbler Complete!)
 
-**Completed so far:**
+**Completed:**
 - ✅ `cursor-manager.js` (52 LOC) - DOM cursor management
 - ✅ `composite-canvas.js` (63 LOC) - Composite canvas with cursor indicator
 
 **Progress:**
-- `tile-scribbler.js`: 377 → 221 LOC (156 lines removed total)
+- `tile-scribbler.js`: 377 → 221 LOC (156 lines removed, 41% reduction)
+
+**Status:** ✅ PHASE 2 COMPLETE FOR TILE-SCRIBBLER
+
+---
+
+## Phase 2 (Continued): Model Viewer Extractions
+
+### Step 2.3: Extract `scene-setup.js` ✅ COMPLETE
+
+**Objective:** Extract Three.js scene initialization utilities.
+
+**Functions Extracted:**
+- `createScene(backgroundColor)` - Create Three.js scene
+- `createCamera(canvas, distance)` - Create perspective camera
+- `createRenderer(canvas)` - Create WebGL renderer
+- `createLights(scene)` - Add ambient + directional lights
+- `handleResize(camera, renderer, canvas)` - Window resize handler
+
+**Changes Made:**
+- ✅ Created new file: `scene-setup.js` (60 lines)
+- ✅ Extracted 5 Three.js setup functions
+- ✅ Added ES6 module exports
+- ✅ Updated `model-viewer.js` to import `SceneSetup`
+- ✅ Replaced function calls with `SceneSetup.*` references
+- ✅ Removed ~50 lines of setup code
+- ✅ No linter errors
+
+**File Sizes:**
+- `scene-setup.js`: 60 LOC ✅ (under 80)
+- `model-viewer.js`: Now 204 LOC (was 254, reduced by 50)
+
+**Testing Checklist:**
+- [ ] Scene renders correctly
+- [ ] Camera positioned properly
+- [ ] Lighting looks correct
+- [ ] Window resize works
+- [ ] No visual regressions
+
+**Notes:**
+Clean extraction of pure Three.js utilities. These functions have zero dependencies on each other and are highly reusable. Perfect separation of concerns.
+
+**Issue Encountered:** ERR_CONNECTION_RESET when loading scene-setup.js
+**Resolution:** Restarted HTTP server to ensure all new module files are accessible.
+
+**Ready for user testing** ⏸️
 
 ---
 
