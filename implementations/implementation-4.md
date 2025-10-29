@@ -161,17 +161,66 @@ Clean extraction of all file I/O logic. These functions are now reusable across 
 - `tile-scribbler.js`: Now 253 LOC (was 283, reduced by 30)
 
 **Testing Checklist:**
-- [ ] DOM cursor appears on canvas hover
-- [ ] Cursor follows mouse movement
-- [ ] Cursor hides on mouseleave
-- [ ] Cursor hides while drawing
-- [ ] Cursor reappears after drawing
-- [ ] Cursor color changes with swatch selection
+- ✅ DOM cursor appears on canvas hover
+- ✅ Cursor follows mouse movement
+- ✅ Cursor hides on mouseleave
+- ✅ Cursor hides while drawing
+- ✅ Cursor reappears after drawing
+- ✅ Cursor color changes with swatch selection
 
 **Notes:**
 Clean extraction of DOM cursor management. The cursor manager now encapsulates all DOM manipulation and event wiring, with a simple API. Side effects (DOM appendChild) are isolated to the init function.
 
+**Status:** ✅ TESTED AND WORKING
+
+---
+
+### Step 2.2: Extract `composite-canvas.js` ✅ COMPLETE
+
+**Objective:** Extract composite canvas management with cursor indicator drawing.
+
+**Functions Extracted:**
+- `drawCursorIndicator(ctx, x, y, color, radius)` - Draw cursor circle helper
+- `init(config)` - Create composite canvas and return controller API
+- `updateWithCursor(x, y, color, onUpdate)` - Update composite with cursor at brick positions
+- `clear(onUpdate)` - Clear cursor from composite (copy drawing only)
+
+**Changes Made:**
+- ✅ Created new file: `composite-canvas.js` (63 lines)
+- ✅ Extracted composite canvas creation and management
+- ✅ Added ES6 module exports, imported `BrickPattern`
+- ✅ Updated `tile-scribbler.js` to import `CompositeCanvas`
+- ✅ Simplified composite usage to `composite.updateWithCursor/clear`
+- ✅ Removed ~40 lines of composite logic
+- ✅ No linter errors
+
+**File Sizes:**
+- `composite-canvas.js`: 63 LOC ✅ (under 80)
+- `tile-scribbler.js`: Now 221 LOC (was 253, reduced by 32)
+
+**Testing Checklist:**
+- [ ] Cursor indicator appears on model texture
+- [ ] Cursor shows at all brick-wrapped positions
+- [ ] Cursor updates in real-time as mouse moves
+- [ ] Cursor clears when mouse leaves canvas
+- [ ] No cursor shows while drawing
+- [ ] Drawing updates model texture correctly
+
+**Notes:**
+Excellent extraction! The composite canvas logic is now self-contained with clear separation of concerns. It depends on `brick-pattern` for wrapping logic but has no other dependencies. The API is clean and simple.
+
 **Ready for user testing** ⏸️
+
+---
+
+## Phase 2 Progress
+
+**Completed so far:**
+- ✅ `cursor-manager.js` (52 LOC) - DOM cursor management
+- ✅ `composite-canvas.js` (63 LOC) - Composite canvas with cursor indicator
+
+**Progress:**
+- `tile-scribbler.js`: 377 → 221 LOC (156 lines removed total)
 
 ---
 

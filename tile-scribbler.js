@@ -4,9 +4,10 @@
 import * as BrickPattern from './brick-pattern.js';
 import * as CanvasFileIO from './canvas-file-io.js';
 import * as CursorManager from './cursor-manager.js';
+import * as CompositeCanvas from './composite-canvas.js';
 
 // Create drawing handlers
-const createDrawingHandlers = (canvas, ctx, onDrawComplete, compositeCanvas, compositeCtx, updateTextureCallback) => {
+const createDrawingHandlers = (canvas, ctx, onDrawComplete, composite, updateTextureCallback) => {
   let isDrawing = false;
   let lastX = 0;
   let lastY = 0;
@@ -30,45 +31,14 @@ const createDrawingHandlers = (canvas, ctx, onDrawComplete, compositeCanvas, com
     return BrickPattern.normalizeCoords(x, y, canvas.width, canvas.height);
   };
 
-  // Draw cursor indicator on composite canvas
-  const drawCursorIndicator = (ctx, x, y, color) => {
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(x, y, 10, 0, Math.PI * 2);  // 2x bigger (was 5)
-    ctx.fillStyle = color;
-    ctx.fill();  // Filled instead of stroked
-    ctx.restore();
-  };
-
   // Update composite canvas with drawing + cursor indicator
   const updateComposite = (mouseX, mouseY) => {
-    // Copy permanent drawing layer to composite
-    compositeCtx.clearRect(0, 0, compositeCanvas.width, compositeCanvas.height);
-    compositeCtx.drawImage(canvas, 0, 0);
-    
-    // Draw cursor indicators at all brick-wrapped positions
-    const offsets = BrickPattern.getWrappedOffsets(canvas.width, canvas.height);
-    offsets.forEach(offset => {
-      const x = mouseX + offset.x;
-      const y = mouseY + offset.y;
-      if (BrickPattern.isOnCanvas(x, y, canvas.width, canvas.height, 20)) {
-        drawCursorIndicator(compositeCtx, x, y, currentColor);
-      }
-    });
-    
-    // Signal model to update texture
-    if (updateTextureCallback) {
-      updateTextureCallback();
-    }
+    composite.updateWithCursor(mouseX, mouseY, currentColor, updateTextureCallback);
   };
 
   // Clear cursor from composite (just copy drawing layer)
   const clearCursorFromComposite = () => {
-    compositeCtx.clearRect(0, 0, compositeCanvas.width, compositeCanvas.height);
-    compositeCtx.drawImage(canvas, 0, 0);
-    if (updateTextureCallback) {
-      updateTextureCallback();
-    }
+    composite.clear(updateTextureCallback);
   };
 
   const startDrawing = (e) => {
@@ -130,8 +100,7 @@ const createDrawingHandlers = (canvas, ctx, onDrawComplete, compositeCanvas, com
     lastY = coords.y;
     
     // Update composite (copy drawing to composite, no cursor during drawing)
-    compositeCtx.clearRect(0, 0, compositeCanvas.width, compositeCanvas.height);
-    compositeCtx.drawImage(canvas, 0, 0);
+    composite.clear();
     
     // Call update callback for real-time updates
     onDrawComplete();
@@ -200,23 +169,21 @@ const init = async (config) => {
   const ctx = await CanvasFileIO.loadImageToCanvas(canvas, imagePath);
   
   // Create composite canvas (hidden, for model texture)
-  const compositeCanvas = document.createElement('canvas');
-  compositeCanvas.width = canvas.width;
-  compositeCanvas.height = canvas.height;
-  const compositeCtx = compositeCanvas.getContext('2d');
-  
-  // Initialize composite with drawing canvas
-  compositeCtx.drawImage(canvas, 0, 0);
+  const composite = CompositeCanvas.init({
+    sourceCanvas: canvas,
+    width: canvas.width,
+    height: canvas.height
+  });
   
   let drawingHandlers = null;
   let updateTextureCallback = null;
   
   return {
     canvas,
-    compositeCanvas,
+    compositeCanvas: composite.canvas,
     setupDrawing: (onDrawComplete) => {
       updateTextureCallback = onDrawComplete;
-      drawingHandlers = createDrawingHandlers(canvas, ctx, onDrawComplete, compositeCanvas, compositeCtx, updateTextureCallback);
+      drawingHandlers = createDrawingHandlers(canvas, ctx, onDrawComplete, composite, updateTextureCallback);
     },
     setColor: (color) => {
       if (drawingHandlers) {
@@ -228,8 +195,7 @@ const init = async (config) => {
       ctx.fillStyle = '#000000';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       // Update composite
-      compositeCtx.clearRect(0, 0, compositeCanvas.width, compositeCanvas.height);
-      compositeCtx.drawImage(canvas, 0, 0);
+      composite.clear();
       if (onClearComplete) onClearComplete();
     },
     save: () => {
@@ -240,8 +206,7 @@ const init = async (config) => {
       // Create hidden file input
       CanvasFileIO.loadImageFile(canvas, () => {
         // Update composite
-        compositeCtx.clearRect(0, 0, compositeCanvas.width, compositeCanvas.height);
-        compositeCtx.drawImage(canvas, 0, 0);
+        composite.clear();
         
         // Trigger texture update
         if (updateTextureCallback) {
