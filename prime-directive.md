@@ -62,9 +62,12 @@ export { init };
 
 ```
 /project-root
-  /plans             # Implementation plans and design docs
+  /analysis          # Code reviews and technical analysis
+  /architecture      # System architecture and design docs
+  /plans             # Feature plans and design docs
+  /implementations   # Implementation notes and retrospectives
   prime-directive.md # This file
-  index.html         # Entry point
+  index.html         # Entry point (if web app)
   main.js            # Composition layer
   module-name.js     # Feature modules
   /assets            # Static assets
@@ -86,10 +89,11 @@ export { init };
 - Clear input/output
 - Minimal side effects
 - Return values over mutations
+- Prefer configuration objects over multiple parameters (max 3-4 params)
 
 ### Configuration
 
-- Centralize configuration in main.js
+- Centralize configuration in main.js or config file
 - Pass config objects to modules
 - Use destructuring for clarity
 - Provide sensible defaults
@@ -107,43 +111,6 @@ export { init };
 - Document complex algorithms
 - Module-level comments for purpose
 - Inline comments sparingly
-
-## Three.js Specific
-
-### Scene Management
-
-- Create pure functions for scene components
-- Separate creation from initialization
-- Return objects/functions for control
-- Clean separation of concerns
-
-### Performance
-
-- Minimize scene graph changes
-- Reuse materials/geometries
-- Update textures only when needed
-- Use `requestAnimationFrame` for animations
-
-### Textures
-
-- Use `CanvasTexture` for dynamic content
-- Set `needsUpdate` flag after changes
-- Configure wrapping/repeat at creation
-- Dispose unused textures
-
-## Canvas/Drawing
-
-### Coordinate Mapping
-
-- Always map display coords to canvas coords
-- Account for CSS scaling
-- Use native canvas resolution for quality
-
-### Drawing Operations
-
-- Batch operations when possible
-- Clear/redraw vs. incremental updates
-- Consider canvas size for performance
 
 ## Module Patterns
 
@@ -175,12 +142,39 @@ const init = async () => {
 };
 ```
 
+### Side Effect Isolation
+
+```javascript
+// Bad: Side effects mixed with logic
+const setupModule = () => {
+  const element = document.createElement('div');
+  document.body.appendChild(element);  // Side effect
+  element.addEventListener('click', handler);  // Side effect
+  return element;
+};
+
+// Good: Pure creation, side effects at boundary
+const createElement = () => {
+  const element = document.createElement('div');
+  element.style.cssText = '...';
+  return element;
+};
+
+const init = () => {
+  const element = createElement();
+  document.body.appendChild(element);  // Side effect at init
+  element.addEventListener('click', handler);  // Side effect at init
+  return { element };
+};
+```
+
 ## Testing Philosophy
 
 - Code should be easy to reason about
 - Pure functions are easy to test
 - Modules should be independently testable
 - Configuration makes testing flexible
+- Isolate side effects to make testing easier
 
 ## When to Break Rules
 
@@ -195,4 +189,11 @@ Always prioritize:
 2. Simplicity
 3. Readability
 4. Performance (in that order)
+
+## Project-Specific Notes
+
+For details about WHAT this project does and its specific architecture, see `/architecture/architecture-1.md`.
+
+For analysis of how well the code follows these principles, see `/analysis/analysis-1.md`.
+
 
